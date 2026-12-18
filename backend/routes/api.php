@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Route;
 // --- Controller Imports ---
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ConsumableController;
+use App\Http\Controllers\Api\SatuanConsumableController;
 use App\Http\Controllers\Api\ToolController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\DashboardController;
@@ -96,6 +97,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('permission:view_inventaris|view_transaksi|view_riwayat|view_order')->group(function () {
         Route::apiResource('tools', ToolController::class)->only(['index', 'show']);
         Route::apiResource('consumable', ConsumableController::class)->only(['index', 'show']);
+        Route::get('/satuan-consumable', [SatuanConsumableController::class, 'index']);
         Route::apiResource('peminta', PemintaController::class)->only(['index', 'show']);
     });
 
@@ -119,6 +121,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::apiResource('tools', ToolController::class)->except(['index', 'show']);
         Route::patch('/tools/{tool}/kurangi-stok', [ToolController::class, 'kurangiStok']);
         Route::apiResource('consumable', ConsumableController::class)->except(['index', 'show']);
+        Route::post('/satuan-consumable', [SatuanConsumableController::class, 'store']);
+        Route::delete('/satuan-consumable/{id}', [SatuanConsumableController::class, 'destroy']);
     });
 
     // Kelola Data Oli (tambah, ubah stok, hapus): level "Akses penuh" Data Oli di matriks

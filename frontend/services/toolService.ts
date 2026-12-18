@@ -10,6 +10,7 @@ interface ToolApiResponse {
   type: string | null;
   warna: string | null;
   ukuran: string | null;
+  lokasi_penyimpanan?: string | null;
   keadaan: string;
   stok: number;
   kategori: string | null;
@@ -24,6 +25,7 @@ interface ToolApiPayload {
   type: string;
   warna: string;
   ukuran: string;
+  lokasi_penyimpanan: string | null;
   keadaan: string;
   stok: number;
   kategori: string;
@@ -47,6 +49,7 @@ function mapToolFromApi(item: ToolApiResponse): ToolItemType {
     tipe: item.type ?? "-",
     warna: item.warna ?? "-",
     ukuran: item.ukuran ?? "-",
+    lokasiPenyimpanan: item.lokasi_penyimpanan ?? "",
     kondisi: keadaanToKondisi(item.keadaan),
     stok: item.stok,
     dipinjam: item.sedang_dipinjam,
@@ -63,6 +66,7 @@ function mapToolToApi(values: ToolFormValues): ToolApiPayload {
     type: values.tipe,
     warna: values.warna,
     ukuran: values.ukuran,
+    lokasi_penyimpanan: (values.lokasiPenyimpanan ?? "").trim() || null,
     keadaan: kondisiToKeadaan(values.kondisi),
     stok: values.stok,
     kategori: values.kategori ?? "alat_biasa",

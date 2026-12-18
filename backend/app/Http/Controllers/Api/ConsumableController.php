@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Consumable;
+use App\Models\SatuanConsumable;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -60,6 +61,7 @@ class ConsumableController extends Controller
         $validated['stok_awal_asli'] = $validated['stok_tersedia'];
 
         $consumable = Consumable::create($validated);
+        SatuanConsumable::pastikanAda($validated['satuan'] ?? null);
 
         return response()->json([
             'id' => $consumable->id,
@@ -138,6 +140,9 @@ class ConsumableController extends Controller
         }
 
         $consumable->update($validated);
+        if (array_key_exists('satuan', $validated)) {
+            SatuanConsumable::pastikanAda($validated['satuan']);
+        }
         $consumable->loadSum('masuk as total_masuk', 'jumlah_masuk');
         $consumable->loadSum('keluar as total_keluar', 'jumlah_keluar');
 

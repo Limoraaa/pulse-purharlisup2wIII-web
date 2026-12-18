@@ -21,6 +21,7 @@ class Tool extends Model
         'type',
         'warna',
         'ukuran',
+        'lokasi_penyimpanan',
         'stok',
         'keadaan',
         'kategori',

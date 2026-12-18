@@ -74,6 +74,19 @@ export const getDataToolsColumns = ({
     header: "Ukuran",
   },
   {
+    accessorKey: "lokasiPenyimpanan",
+    header: "Lokasi Simpan",
+    // Lokasi bisa panjang: dibungkus ke baris berikutnya supaya tabel tidak makin melebar
+    cell: ({ row }) =>
+      row.original.lokasiPenyimpanan ? (
+        <span style={{ display: "inline-block", minWidth: 110, maxWidth: 170, whiteSpace: "normal", lineHeight: 1.3 }}>
+          {row.original.lokasiPenyimpanan}
+        </span>
+      ) : (
+        <span className="text-secondary">-</span>
+      ),
+  },
+  {
     accessorKey: "kondisi",
     header: "Kondisi",
     cell: ({ row }) => {

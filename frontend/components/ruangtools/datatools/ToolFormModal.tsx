@@ -15,6 +15,7 @@ const emptyForm: ToolFormValues = {
   tipe: "",
   warna: "",
   ukuran: "",
+  lokasiPenyimpanan: "",
   kondisi: "Baik",
   stok: 0,
   dipinjam: 0,
@@ -145,6 +146,16 @@ const ToolFormModal = ({
                 value={form.ukuran}
                 onChange={(e) => handleChange("ukuran", e.target.value)}
               />
+            </Col>
+            <Col md={12}>
+              <Form.Label>Lokasi Penyimpanan</Form.Label>
+              <Form.Control
+                maxLength={150}
+                placeholder="Contoh: Rak A2 baris 3, Lemari Las"
+                value={form.lokasiPenyimpanan ?? ""}
+                onChange={(e) => handleChange("lokasiPenyimpanan", e.target.value)}
+              />
+              <Form.Text className="text-secondary">Tempat alat ini disimpan di Ruang Tools. Boleh dikosongkan.</Form.Text>
             </Col>
 
                         <Col md={6}>

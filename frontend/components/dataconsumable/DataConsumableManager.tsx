@@ -65,6 +65,7 @@ import {
 
 import api from "lib/api";
 import { saringPencarian } from "lib/pencarian";
+import { getSatuan, tambahSatuan, hapusSatuan, SatuanItem } from "services/satuanService";
 import { useFilterKolom, FilterKolomContext, HeaderFilter } from "components/table/FilterKolom";
 import { usePermission } from "hooks/usePermissions";
 
@@ -298,18 +299,41 @@ const DataConsumableManager = () => {
   const filterKolom = useFilterKolom(hasilCari, KOLOM_FILTER, searchTerm);
   const filteredConsumables = filterKolom.hasil;
 
-  // ---- Pilihan satuan di form: bawaan + semua satuan yang sudah dipakai data + yang baru ditambahkan ----
-  // Satuan baru tersimpan bersama data consumable-nya, jadi setelah disimpan otomatis muncul
-  // di form tambah/edit berikutnya (juga untuk pengguna lain).
-  const [satuanTambahan, setSatuanTambahan] = useState<string[]>([]);
+  // ---- Pilihan satuan di form: daftar satuan dari server (bisa ditambah & dihapus pengguna),
+  // ditambah satuan yang sedang dipakai data consumable supaya data lama tetap terbaca.
+  const [masterSatuan, setMasterSatuan] = useState<SatuanItem[] | null>(null);
+  const muatSatuan = useCallback(async () => {
+    try {
+      setMasterSatuan(await getSatuan());
+    } catch {
+      setMasterSatuan(null); // gagal dimuat -> pakai satuan bawaan
+    }
+  }, []);
+  useEffect(() => {
+    muatSatuan();
+  }, [muatSatuan]);
+
+  const handleTambahSatuan = async (nama: string): Promise<string> => {
+    const hasil = await tambahSatuan(nama);
+    await muatSatuan();
+    return hasil.nama;
+  };
+
+  const handleHapusSatuan = async (nama: string): Promise<void> => {
+    const item = masterSatuan?.find((s) => s.nama.toLowerCase() === nama.toLowerCase());
+    if (!item) throw new Error(`Satuan "${nama}" masih dipakai data consumable, jadi tidak bisa dihapus.`);
+    await hapusSatuan(item.id);
+    await muatSatuan();
+  };
+
   const daftarSatuan = useMemo(() => {
     const hasil: string[] = [];
-    [...SATUAN_BAWAAN, ...consumables.map((c) => c.satuan), ...satuanTambahan].forEach((s) => {
+    [...(masterSatuan ? masterSatuan.map((s) => s.nama) : SATUAN_BAWAAN), ...consumables.map((c) => c.satuan)].forEach((s) => {
       const v = (s ?? "").trim();
       if (v && !hasil.some((h) => h.toLowerCase() === v.toLowerCase())) hasil.push(v);
     });
     return hasil.sort((a, b) => a.localeCompare(b, "id"));
-  }, [consumables, satuanTambahan]);
+  }, [consumables, masterSatuan]);
 
   const openAddModal = () => {
     setActiveItem(null);
@@ -781,7 +805,8 @@ const columns = useMemo(
         error={formError}
         existingCodes={consumables.map((c) => c.kode_barang)}
         daftarSatuan={daftarSatuan}
-        onTambahSatuan={(s) => setSatuanTambahan((prev) => [...prev, s])}
+        onTambahSatuan={handleTambahSatuan}
+        onHapusSatuan={handleHapusSatuan}
       />
 
       <ConsumableDetailModal

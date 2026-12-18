@@ -132,6 +132,7 @@ const ToolDetailModal = ({ show, onClose, tool }: ToolDetailModalProps) => {
             <DetailRow label="Tipe" value={tool.tipe} />
             <DetailRow label="Warna" value={tool.warna} />
             <DetailRow label="Ukuran" value={tool.ukuran} />
+            <DetailRow label="Lokasi Penyimpanan" value={tool.lokasiPenyimpanan} />
           </Row>
         </div>
       </Modal.Body>

@@ -113,6 +113,7 @@ const EXPORT_COLUMNS: ExportColumn[] = [
   { header: "Tipe", key: "tipe" },
   { header: "Warna", key: "warna" },
   { header: "Ukuran", key: "ukuran" },
+  { header: "Lokasi Simpan", key: "lokasiPenyimpanan" },
   { header: "Kondisi", key: "kondisi" },
   { header: "Stok", key: "stok" },
   { header: "Dipinjam", key: "dipinjam" },
@@ -190,7 +191,7 @@ const DataToolsManager = () => {
   const hasilCari = useMemo(
     () =>
       saringPencarian(tools, searchTerm, (tool) => [
-        tool.kodeBarang, tool.namaBarang, tool.merk, tool.tipe, tool.warna, tool.ukuran, tool.kondisi,
+        tool.kodeBarang, tool.namaBarang, tool.merk, tool.tipe, tool.warna, tool.ukuran, tool.lokasiPenyimpanan, tool.kondisi,
       ]),
     [tools, searchTerm]
   );
@@ -203,6 +204,7 @@ const DataToolsManager = () => {
       tipe: (t: ToolItemType) => t.tipe,
       warna: (t: ToolItemType) => t.warna,
       ukuran: (t: ToolItemType) => t.ukuran,
+      lokasiPenyimpanan: (t: ToolItemType) => t.lokasiPenyimpanan,
     }),
     []
   );

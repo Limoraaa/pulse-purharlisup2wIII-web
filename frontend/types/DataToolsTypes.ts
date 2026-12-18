@@ -16,6 +16,8 @@ export interface ToolItemType {
   tipe: string;
   warna: string;
   ukuran: string;
+  // Tempat alat disimpan di Ruang Tools (boleh kosong)
+  lokasiPenyimpanan?: string;
   kondisi: ToolCondition;
   stok: number;
   dipinjam: number;
