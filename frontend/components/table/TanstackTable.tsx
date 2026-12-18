@@ -1,6 +1,6 @@
 "use client";
 // import node module libraries
-import React, { Fragment, useState } from "react";
+import React, { Fragment, useEffect, useRef, useState } from "react";
 import { Table } from "react-bootstrap";
 import { ChevronUp, ChevronDown } from "react-feather";
 import {
@@ -32,6 +32,12 @@ interface TanstackTableProps<TData> {
   tableClass?: string;
   tdClass?: string;
   isSortable?: boolean;
+  /**
+   * Bila diisi, halaman tabel TIDAK kembali ke halaman 1 saat data berubah (mis. setelah
+   * edit/simpan), dan hanya kembali ke halaman 1 saat nilai ini berubah (mis. kata kunci
+   * pencarian atau filter). Tanpa prop ini perilakunya tetap seperti semula.
+   */
+  resetHalamanKey?: string | number;
 }
 
 function TanstackTable<TData>({
@@ -47,6 +53,7 @@ function TanstackTable<TData>({
   tableClass,
   tdClass,
   isSortable = false,
+  resetHalamanKey,
   ...props
 }: TanstackTableProps<TData>) {
   const [filtering, setFiltering] = useState<string>("");
@@ -70,8 +77,26 @@ function TanstackTable<TData>({
     onRowSelectionChange: setRowSelection,
     enableRowSelection: true,
     onGlobalFilterChange: setFiltering,
+    autoResetPageIndex: resetHalamanKey === undefined ? undefined : false,
     debugTable: false,
   });
+
+  // Pencarian/filter berubah -> kembali ke halaman 1
+  const keySebelumnya = useRef(resetHalamanKey);
+  useEffect(() => {
+    if (resetHalamanKey === undefined || keySebelumnya.current === resetHalamanKey) return;
+    keySebelumnya.current = resetHalamanKey;
+    table.setPageIndex(0);
+  }, [resetHalamanKey, table]);
+
+  // Data berkurang (mis. setelah hapus) sampai halaman ini kosong -> pindah ke halaman terakhir yang ada
+  const jumlahHalaman = table.getPageCount();
+  const halamanSekarang = table.getState().pagination.pageIndex;
+  useEffect(() => {
+    if (resetHalamanKey !== undefined && jumlahHalaman > 0 && halamanSekarang >= jumlahHalaman) {
+      table.setPageIndex(jumlahHalaman - 1);
+    }
+  }, [resetHalamanKey, jumlahHalaman, halamanSekarang, table]);
 
   const hasTableData = Array.isArray(data) && data?.length > 0;
 

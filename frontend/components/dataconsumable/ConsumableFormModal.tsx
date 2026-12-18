@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Modal, Form, Row, Col, Button, Alert } from "react-bootstrap";
+import { Modal, Form, Row, Col, Button, Alert, InputGroup } from "react-bootstrap";
 
 import { ConsumableFormValues, ConsumableItemType } from "types/DataConsumableTypes";
 
@@ -53,7 +53,12 @@ interface ConsumableFormModalProps {
   initialData?: ConsumableItemType | null;
   error?: string | null;
   existingCodes?: string[];
+  // Daftar pilihan satuan (bawaan + yang pernah dipakai/ditambahkan pengguna)
+  daftarSatuan?: string[];
+  onTambahSatuan?: (satuan: string) => void;
 }
+
+const SATUAN_BARU = "__tambah_satuan__";
 
 const ConsumableToolFormModal = ({
   show,
@@ -62,8 +67,13 @@ const ConsumableToolFormModal = ({
   initialData,
   error = null,
   existingCodes = [],
+  daftarSatuan = ["Pcs", "Kg", "Meter"],
+  onTambahSatuan,
 }: ConsumableFormModalProps) => {
   const [form, setForm] = useState<ConsumableFormValues>(emptyForm);
+  // Isian "tambah satuan baru" (null = sedang tidak menambah)
+  const [satuanBaru, setSatuanBaru] = useState<string | null>(null);
+  const [errorSatuan, setErrorSatuan] = useState<string | null>(null);
   const isEditMode = Boolean(initialData);
 
   const wasShown = useRef(false);
@@ -71,6 +81,8 @@ const ConsumableToolFormModal = ({
 useEffect(() => {
     if (show && !wasShown.current) {
       // modal baru saja DIBUKA (transisi dari tertutup ke terbuka) -> reset form
+      setSatuanBaru(null);
+      setErrorSatuan(null);
       if (initialData) {
         setForm({ ...initialData, stok_tersedia: initialData.stok_awal_asli });
       } else {
@@ -85,6 +97,31 @@ useEffect(() => {
     value: string | number
   ) => {
     setForm((prev) => ({ ...prev, [field]: value }));
+  };
+
+  // Pilihan satuan; satuan milik data yang sedang diedit selalu ikut tampil
+  const pilihanSatuan =
+    form.satuan && !daftarSatuan.some((s) => s.toLowerCase() === form.satuan.toLowerCase())
+      ? [...daftarSatuan, form.satuan]
+      : daftarSatuan;
+
+  const simpanSatuanBaru = () => {
+    const nilai = (satuanBaru ?? "").trim().replace(/\s+/g, " ");
+    if (!nilai) {
+      setErrorSatuan("Nama satuan wajib diisi.");
+      return;
+    }
+    if (nilai.length > 30) {
+      setErrorSatuan("Nama satuan maksimal 30 karakter.");
+      return;
+    }
+    // Sudah ada (huruf besar/kecil diabaikan) -> pakai yang sudah ada
+    const sudahAda = pilihanSatuan.find((s) => s.toLowerCase() === nilai.toLowerCase());
+    const dipakai = sudahAda ?? nilai;
+    if (!sudahAda) onTambahSatuan?.(nilai);
+    handleChange("satuan", dipakai);
+    setSatuanBaru(null);
+    setErrorSatuan(null);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -157,15 +194,50 @@ useEffect(() => {
             </Col>
             <Col md={4}>
               <Form.Label>Satuan</Form.Label>
-              <Form.Select
-                value={form.satuan}
-                onChange={(e) => handleChange("satuan", e.target.value)}
-              >
-                <option value="">Pilih satuan</option>
-                <option value="Pcs">Pcs</option>
-                <option value="Kg">Kg</option>
-                <option value="Meter">Meter</option>
-              </Form.Select>
+              {satuanBaru === null ? (
+                <Form.Select
+                  value={form.satuan}
+                  onChange={(e) => {
+                    if (e.target.value === SATUAN_BARU) {
+                      setSatuanBaru("");
+                      setErrorSatuan(null);
+                    } else {
+                      handleChange("satuan", e.target.value);
+                    }
+                  }}
+                >
+                  <option value="">Pilih satuan</option>
+                  {pilihanSatuan.map((s) => (
+                    <option key={s} value={s}>{s}</option>
+                  ))}
+                  <option value={SATUAN_BARU}>+ Tambah satuan baru...</option>
+                </Form.Select>
+              ) : (
+                <>
+                  <InputGroup>
+                    <Form.Control
+                      autoFocus
+                      placeholder="Mis. Roll, Liter, Box"
+                      value={satuanBaru}
+                      isInvalid={!!errorSatuan}
+                      onChange={(e) => setSatuanBaru(e.target.value)}
+                      onKeyDown={(e) => {
+                        // Enter = simpan satuan, bukan simpan seluruh form
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          simpanSatuanBaru();
+                        } else if (e.key === "Escape") {
+                          e.stopPropagation();
+                          setSatuanBaru(null);
+                        }
+                      }}
+                    />
+                    <Button variant="primary" onClick={simpanSatuanBaru}>Tambah</Button>
+                    <Button variant="outline-secondary" onClick={() => { setSatuanBaru(null); setErrorSatuan(null); }}>Batal</Button>
+                  </InputGroup>
+                  {errorSatuan && <div className="small text-danger mt-1">{errorSatuan}</div>}
+                </>
+              )}
             </Col>
             <Col md={4}>
               <Form.Label>Stok Awal <span className="text-danger"></span></Form.Label>

@@ -2,7 +2,7 @@
 // Judul kolom tabel + tombol filter (mirip filter di Excel). Isi pilihannya diambil dari data
 // yang sedang tampil (hasil pencarian), jadi pengguna bisa mempersempit, mis. "kawat las"
 // hanya merk NIKKO STEEL atau tipe SMAW.
-import { useMemo, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Overlay, Popover, Form, Button } from "react-bootstrap";
 import { IconChevronDown, IconFilterFilled } from "@tabler/icons-react";
 
@@ -140,3 +140,79 @@ const FilterKolom = ({ label, opsi, terpilih, onChange }: Props) => {
 };
 
 export default FilterKolom;
+
+// ======================================================================
+// Pemakaian di halaman: useFilterKolom + FilterKolomContext + HeaderFilter
+// ======================================================================
+
+// Nilai kolom untuk filter: kosong ditampilkan sebagai "(Kosong)"
+export const nilaiFilter = (v: string | number | null | undefined) => String(v ?? "").trim() || "(Kosong)";
+
+const hitungOpsi = <T,>(items: T[], ambil: (item: T) => string | number | null | undefined): OpsiFilter[] => {
+  const hitung = new Map<string, number>();
+  items.forEach((item) => {
+    const n = nilaiFilter(ambil(item));
+    hitung.set(n, (hitung.get(n) ?? 0) + 1);
+  });
+  return [...hitung.entries()]
+    .map(([nilai, jumlah]) => ({ nilai, jumlah }))
+    .sort((a, b) => a.nilai.localeCompare(b.nilai, "id", { numeric: true }));
+};
+
+export interface FilterKolomState {
+  opsi: Record<string, OpsiFilter[]>;
+  terpilih: Record<string, string[] | null>;
+  ubah: (kolom: string, terpilih: string[] | null) => void;
+}
+
+// Data filter dibagikan lewat context, supaya judul kolom tidak dibuat ulang
+// (dan popover filternya tidak tertutup) setiap kali pilihan filter berubah.
+export const FilterKolomContext = createContext<FilterKolomState | null>(null);
+
+export const HeaderFilter = ({ kolom, label }: { kolom: string; label: string }) => {
+  const f = useContext(FilterKolomContext);
+  if (!f) return <>{label}</>;
+  return (
+    <FilterKolom label={label} opsi={f.opsi[kolom] ?? []} terpilih={f.terpilih[kolom] ?? null} onChange={(t) => f.ubah(kolom, t)} />
+  );
+};
+
+/**
+ * Filter per kolom (seperti filter di Excel) untuk daftar hasil pencarian.
+ * - kolom: { namaKolom: (item) => nilai }
+ * - resetKey: bila berubah (mis. kata kunci pencarian), semua filter dikosongkan
+ * Pilihan tiap kolom dihitung dari data yang lolos filter kolom LAIN.
+ */
+export function useFilterKolom<T>(
+  items: T[],
+  kolom: Record<string, (item: T) => string | number | null | undefined>,
+  resetKey: unknown
+) {
+  const nama = Object.keys(kolom);
+  const [terpilih, setTerpilih] = useState<Record<string, string[] | null>>({});
+
+  useEffect(() => {
+    setTerpilih({});
+  }, [resetKey]);
+
+  const lolos = (item: T, kecuali?: string) =>
+    nama.every((k) => k === kecuali || !terpilih[k] || terpilih[k]!.includes(nilaiFilter(kolom[k](item))));
+
+  const hasil = useMemo(
+    () => (Object.values(terpilih).some(Boolean) ? items.filter((i) => lolos(i)) : items),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [items, terpilih]
+  );
+
+  const state = useMemo<FilterKolomState>(
+    () => ({
+      opsi: Object.fromEntries(nama.map((k) => [k, hitungOpsi(items.filter((i) => lolos(i, k)), kolom[k])])),
+      terpilih,
+      ubah: (k, t) => setTerpilih((prev) => ({ ...prev, [k]: t })),
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [items, terpilih]
+  );
+
+  return { hasil, state, adaFilter: Object.values(terpilih).some(Boolean), hapusSemua: () => setTerpilih({}) };
+}

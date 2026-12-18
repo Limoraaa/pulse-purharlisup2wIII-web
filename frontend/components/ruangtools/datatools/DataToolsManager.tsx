@@ -3,6 +3,7 @@
 import { exportToExcel, exportToPDF, ExportColumn, ringkasStatus } from "components/ruangtools/riwayat/common/exportUtils";
 import { ambilKeranjangConsumable, kelompokkanKeranjangTools, urutkanKeranjang } from "lib/keranjang";
 import { saringPencarian } from "lib/pencarian";
+import { useFilterKolom, FilterKolomContext, HeaderFilter } from "components/table/FilterKolom";
 import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import {
   Row,
@@ -186,13 +187,27 @@ const DataToolsManager = () => {
   }, [dbCart, dbConsumableCart]);
 
   // Data filter tabel: pencarian per kata ("bor 13" -> Mata Bor ukuran 13), urutan kata bebas
-  const filteredTools = useMemo(
+  const hasilCari = useMemo(
     () =>
       saringPencarian(tools, searchTerm, (tool) => [
         tool.kodeBarang, tool.namaBarang, tool.merk, tool.tipe, tool.warna, tool.ukuran, tool.kondisi,
       ]),
     [tools, searchTerm]
   );
+
+  // ---- Filter kolom Merk, Tipe, Warna & Ukuran (muncul setelah pengguna mencari) ----
+  const adaPencarian = searchTerm.trim() !== "";
+  const KOLOM_FILTER = useMemo(
+    () => ({
+      merk: (t: ToolItemType) => t.merk,
+      tipe: (t: ToolItemType) => t.tipe,
+      warna: (t: ToolItemType) => t.warna,
+      ukuran: (t: ToolItemType) => t.ukuran,
+    }),
+    []
+  );
+  const filterKolom = useFilterKolom(hasilCari, KOLOM_FILTER, searchTerm);
+  const filteredTools = filterKolom.hasil;
 
   // ================= LOAD DATA DARI DATABASE =================
   useEffect(() => {
@@ -594,14 +609,26 @@ const DataToolsManager = () => {
                     })),
         // Hanya kolom Kode Barang yang boleh di-sort; kolom lain dikunci
         // agar klik header-nya tidak mengubah urutan data.
-      }).map((col) => ({
+      }).map((col) => {
+        const key = String("accessorKey" in col ? col.accessorKey : "");
+        // Kolom Merk, Tipe, Warna & Ukuran: tombol filter muncul setelah pengguna mengetik pencarian
+        if (adaPencarian && key in KOLOM_FILTER) {
+          const label = typeof col.header === "string" ? col.header : key;
+          return {
+            ...col,
+            enableSorting: false,
+            header: () => <HeaderFilter kolom={key} label={label} />,
+          } as typeof col;
+        }
+        return {
         ...col,
         enableSorting:
           "accessorKey" in col && col.accessorKey === "kodeBarang",
         // Siklus klik: Neutral → Asc → Desc → Asc (tidak kembali neutral)
         enableSortingRemoval: false,
-      })),
-    [cart, handleAddToCart, canManage, canAddToCart]
+      };
+      }),
+    [cart, handleAddToCart, canManage, canAddToCart, adaPencarian, KOLOM_FILTER]
   );
 
   return (
@@ -694,7 +721,7 @@ const DataToolsManager = () => {
                 </Button>
               )}
             </div>
-          ) : filteredTools.length === 0 ? (
+          ) : hasilCari.length === 0 ? (
             <div className="datatools-empty text-center py-6">
               <div className="datatools-empty-icon mb-3"><IconMoodEmpty size={32} /></div>
               <h5 className="mb-1">Tidak ada hasil</h5>
@@ -704,7 +731,19 @@ const DataToolsManager = () => {
               </Button>
             </div>
           ) : (
-            <TanstackTable data={filteredTools} columns={columns} pagination isSortable />
+            <>
+              <FilterKolomContext.Provider value={filterKolom.state}>
+                <TanstackTable data={filteredTools} columns={columns} pagination isSortable resetHalamanKey={JSON.stringify([searchTerm, filterKolom.state.terpilih])} />
+              </FilterKolomContext.Provider>
+              {filteredTools.length === 0 && (
+                <p className="text-center text-secondary py-4 mb-0">
+                  Tidak ada data untuk filter kolom yang dipilih.{" "}
+                  <Button variant="link" className="p-0 align-baseline" onClick={filterKolom.hapusSemua}>
+                    Hapus filter
+                  </Button>
+                </p>
+              )}
+            </>
           )}
         </CardBody>
       </Card>
