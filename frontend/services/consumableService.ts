@@ -10,6 +10,7 @@ interface ConsumableApiResponse {
   er_e: string | null;
   ukuran: string | null;
   satuan: string | null;
+  lokasi_penyimpanan?: string | null;
   stok_tersedia: number;
   stok_awal_asli: number;
   total_masuk: number;
@@ -24,6 +25,7 @@ interface ConsumableApiPayload {
   er_e: string;
   ukuran: string;
   satuan: string;
+  lokasi_penyimpanan: string | null;
   stok_tersedia: number;
   stok_awal_asli?: number;
 }
@@ -38,6 +40,7 @@ function mapConsumableFromApi(item: ConsumableApiResponse): ConsumableItemType {
     er_e: item.er_e ?? "-",
     ukuran: item.ukuran ?? "-",
     satuan: item.satuan ?? "-",
+    lokasi_penyimpanan: item.lokasi_penyimpanan ?? "",
     stok_tersedia: item.stok_tersedia,
     stok_awal_asli: item.stok_awal_asli,
     total_masuk: item.total_masuk,
@@ -54,6 +57,7 @@ function mapConsumableToApi(values: ConsumableFormValues): ConsumableApiPayload 
     er_e: values.er_e,
     ukuran: values.ukuran,
     satuan: values.satuan,
+    lokasi_penyimpanan: (values.lokasi_penyimpanan ?? "").trim() || null,
     stok_tersedia: values.stok_tersedia,
   };
 

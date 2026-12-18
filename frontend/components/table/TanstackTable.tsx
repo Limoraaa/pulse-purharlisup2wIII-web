@@ -19,6 +19,9 @@ import {
 import GlobalFilter from "./GlobalFilter";
 import TablePagination from "./TablePagination";
 
+// Pilihan jumlah data per halaman: 10, 20, ..., 100
+const PILIHAN_JUMLAH_BARIS = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+
 interface TanstackTableProps<TData> {
   data: TData[];
   columns: ColumnDef<TData, unknown>[];
@@ -38,6 +41,11 @@ interface TanstackTableProps<TData> {
    * pencarian atau filter). Tanpa prop ini perilakunya tetap seperti semula.
    */
   resetHalamanKey?: string | number;
+  /**
+   * Bila diisi, di bawah tabel muncul pilihan jumlah data per halaman (mis. 10, 20, ..., 100).
+   * Pilihan terakhir pengguna diingat di browser dengan kunci ini.
+   */
+  jumlahBarisKey?: string;
 }
 
 function TanstackTable<TData>({
@@ -54,11 +62,31 @@ function TanstackTable<TData>({
   tdClass,
   isSortable = false,
   resetHalamanKey,
+  jumlahBarisKey,
   ...props
 }: TanstackTableProps<TData>) {
   const [filtering, setFiltering] = useState<string>("");
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const [sorting, setSorting] = useState<SortingState>([]);
+
+  // Jumlah baris per halaman: 10 (bawaan) atau pilihan terakhir pengguna (disimpan di browser)
+  const [jumlahBarisAwal] = useState<number>(() => {
+    if (!jumlahBarisKey || typeof window === "undefined") return 10;
+    try {
+      const n = Number(window.localStorage.getItem(jumlahBarisKey));
+      return PILIHAN_JUMLAH_BARIS.includes(n) ? n : 10;
+    } catch {
+      return 10;
+    }
+  });
+  const simpanJumlahBaris = (n: number) => {
+    if (!jumlahBarisKey) return;
+    try {
+      window.localStorage.setItem(jumlahBarisKey, String(n));
+    } catch {
+      /* penyimpanan browser tidak tersedia: abaikan */
+    }
+  };
 
   const table = useReactTable<TData>({
     data,
@@ -66,6 +94,7 @@ function TanstackTable<TData>({
     getCoreRowModel: getCoreRowModel(),
     enableSorting: isSortable,
     getPaginationRowModel: getPaginationRowModel(),
+    initialState: { pagination: { pageIndex: 0, pageSize: jumlahBarisAwal } },
     getFilteredRowModel: getFilteredRowModel(),
     state: {
       globalFilter: filtering,
@@ -187,7 +216,14 @@ function TanstackTable<TData>({
         </Table>
       </div>
 
-      {pagination && <TablePagination table={table} hasIcon={showIcon} />}
+      {pagination && (
+        <TablePagination
+          table={table}
+          hasIcon={showIcon}
+          pilihanJumlahBaris={jumlahBarisKey ? PILIHAN_JUMLAH_BARIS : undefined}
+          onUbahJumlahBaris={simpanJumlahBaris}
+        />
+      )}
     </Fragment>
   );
 }

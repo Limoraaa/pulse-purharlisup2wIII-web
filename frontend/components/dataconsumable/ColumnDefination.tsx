@@ -70,6 +70,19 @@ export const getConsumableColumns = ({
     header: "Satuan",
     cell: ({ row }) => row.original.satuan || "-",
   },
+  {
+    accessorKey: "lokasi_penyimpanan",
+    header: "Lokasi Simpan",
+    // Lokasi bisa panjang: dibungkus ke baris berikutnya supaya tabel tidak makin melebar
+    cell: ({ row }) =>
+      row.original.lokasi_penyimpanan ? (
+        <span style={{ display: "inline-block", minWidth: 110, maxWidth: 170, whiteSpace: "normal", lineHeight: 1.3 }}>
+          {row.original.lokasi_penyimpanan}
+        </span>
+      ) : (
+        <span className="text-secondary">-</span>
+      ),
+  },
     {
   accessorKey: "stok_awal_asli",
   header: "Stok Awal",

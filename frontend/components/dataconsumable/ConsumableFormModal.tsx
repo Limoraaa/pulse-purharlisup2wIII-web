@@ -12,6 +12,7 @@ const emptyForm: ConsumableFormValues = {
   er_e: "",
   ukuran: "",
   satuan: "",
+  lokasi_penyimpanan: "",
   stok_tersedia: 0,
 };
 
@@ -308,6 +309,16 @@ useEffect(() => {
                   handleChange("stok_tersedia", withoutLeadingZero === "" ? 0 : Number(withoutLeadingZero));
                 }}
               />
+            </Col>
+            <Col md={12}>
+              <Form.Label>Lokasi Penyimpanan</Form.Label>
+              <Form.Control
+                maxLength={150}
+                placeholder="Contoh: Rak C1, Lemari Bahan Las"
+                value={form.lokasi_penyimpanan ?? ""}
+                onChange={(e) => handleChange("lokasi_penyimpanan", e.target.value)}
+              />
+              <Form.Text className="text-secondary">Tempat bahan ini disimpan di Ruang Tools. Boleh dikosongkan.</Form.Text>
             </Col>
             {kelolaSatuan && onHapusSatuan && (
               <Col md={12}>

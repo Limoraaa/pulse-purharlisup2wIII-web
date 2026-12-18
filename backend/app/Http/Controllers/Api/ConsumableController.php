@@ -31,6 +31,7 @@ class ConsumableController extends Controller
                     'type' => $item->type,
                     'ukuran' => $item->ukuran,
                     'satuan' => $item->satuan,
+                    'lokasi_penyimpanan' => $item->lokasi_penyimpanan,
                     'stok_tersedia' => $item->stok_tersedia,
                     'stok_akhir' => $item->stok_tersedia,
                     'stok_awal_asli' => $item->stok_awal_asli,
@@ -55,6 +56,7 @@ class ConsumableController extends Controller
             'type' => 'nullable|string',
             'ukuran' => 'nullable|string',
             'satuan' => 'nullable|string',
+            'lokasi_penyimpanan' => 'nullable|string|max:150',
             'stok_tersedia' => 'required|integer|min:0',
         ]);
 
@@ -72,6 +74,7 @@ class ConsumableController extends Controller
             'type' => $consumable->type,
             'ukuran' => $consumable->ukuran,
             'satuan' => $consumable->satuan,
+            'lokasi_penyimpanan' => $consumable->lokasi_penyimpanan,
             'stok_tersedia' => $consumable->stok_tersedia,
             'stok_akhir' => $consumable->stok_tersedia,
             'stok_awal_asli' => $consumable->stok_awal_asli,
@@ -97,6 +100,7 @@ class ConsumableController extends Controller
             'type' => $consumable->type,
             'ukuran' => $consumable->ukuran,
             'satuan' => $consumable->satuan,
+            'lokasi_penyimpanan' => $consumable->lokasi_penyimpanan,
             'stok_tersedia' => $consumable->stok_tersedia,
             'stok_akhir' => $consumable->stok_tersedia,
             'riwayat_masuk' => $consumable->masuk,
@@ -118,6 +122,7 @@ class ConsumableController extends Controller
             'type' => 'nullable|string',
             'ukuran' => 'nullable|string',
             'satuan' => 'nullable|string',
+            'lokasi_penyimpanan' => 'nullable|string|max:150',
             'stok_tersedia' => 'sometimes|integer|min:0',
         ]);
 
@@ -155,6 +160,7 @@ class ConsumableController extends Controller
             'type' => $consumable->type,
             'ukuran' => $consumable->ukuran,
             'satuan' => $consumable->satuan,
+            'lokasi_penyimpanan' => $consumable->lokasi_penyimpanan,
             'stok_tersedia' => $consumable->stok_tersedia,
             'stok_akhir' => $consumable->stok_tersedia,
             'stok_awal_asli' => $consumable->stok_awal_asli,

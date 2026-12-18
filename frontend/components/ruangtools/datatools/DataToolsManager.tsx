@@ -735,7 +735,7 @@ const DataToolsManager = () => {
           ) : (
             <>
               <FilterKolomContext.Provider value={filterKolom.state}>
-                <TanstackTable data={filteredTools} columns={columns} pagination isSortable resetHalamanKey={JSON.stringify([searchTerm, filterKolom.state.terpilih])} />
+                <TanstackTable data={filteredTools} columns={columns} pagination isSortable jumlahBarisKey="pulse-jumlah-baris-tools" resetHalamanKey={JSON.stringify([searchTerm, filterKolom.state.terpilih])} />
               </FilterKolomContext.Provider>
               {filteredTools.length === 0 && (
                 <p className="text-center text-secondary py-4 mb-0">

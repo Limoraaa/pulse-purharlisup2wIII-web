@@ -21,6 +21,7 @@ class Consumable extends Model
         'er_e',
         'ukuran',
         'satuan',
+        'lokasi_penyimpanan',
         'stok_tersedia',
         'stok_awal_asli',
         'is_active',

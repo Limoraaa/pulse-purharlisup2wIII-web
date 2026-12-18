@@ -83,6 +83,7 @@ const EXPORT_COLUMNS: ExportColumn[] = [
   { header: "ER/E", key: "er_e" },
   { header: "Ukuran", key: "ukuran" },
   { header: "Satuan", key: "satuan" },
+  { header: "Lokasi Simpan", key: "lokasi_penyimpanan" },
   { header: "Stok Tersedia", key: "stok_tersedia" },
 ];
 
@@ -281,7 +282,7 @@ const DataConsumableManager = () => {
 
     // Pencarian per kata ("cutting 4 resibon"), urutan kata bebas
     return saringPencarian(denganSisa, searchTerm, (item) => [
-      item.kode_barang, item.nama, item.merk, item.tipe, item.er_e, item.ukuran, item.satuan,
+      item.kode_barang, item.nama, item.merk, item.tipe, item.er_e, item.ukuran, item.satuan, item.lokasi_penyimpanan,
       Number(item.stok_tersedia) <= 5 ? "perlu restock" : "cukup",
     ]);
   }, [consumables, searchTerm, cart]);
@@ -293,6 +294,7 @@ const DataConsumableManager = () => {
       merk: (i: ConsumableItemType) => i.merk,
       tipe: (i: ConsumableItemType) => i.tipe,
       ukuran: (i: ConsumableItemType) => i.ukuran,
+      lokasi_penyimpanan: (i: ConsumableItemType) => i.lokasi_penyimpanan,
     }),
     []
   );
@@ -779,7 +781,7 @@ const columns = useMemo(
           ) : (
             <>
               <FilterKolomContext.Provider value={filterKolom.state}>
-                <TanstackTable data={filteredConsumables} columns={columns} pagination isSortable resetHalamanKey={JSON.stringify([searchTerm, filterKolom.state.terpilih])} />
+                <TanstackTable data={filteredConsumables} columns={columns} pagination isSortable jumlahBarisKey="pulse-jumlah-baris-consumable" resetHalamanKey={JSON.stringify([searchTerm, filterKolom.state.terpilih])} />
               </FilterKolomContext.Provider>
               {filteredConsumables.length === 0 && (
                 <p className="text-center text-secondary py-4 mb-0">

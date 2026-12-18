@@ -10,6 +10,8 @@ export interface ConsumableItemType {
   er_e: string;
   ukuran: string;
   satuan: string;
+  // Tempat barang disimpan di Ruang Tools (boleh kosong)
+  lokasi_penyimpanan?: string;
   stok_tersedia: number;
   stok_awal_asli: number;
   total_masuk: number;
@@ -24,6 +26,7 @@ export interface ConsumableFormValues {
   er_e: string;
   ukuran: string;
   satuan: string;
+  lokasi_penyimpanan?: string;
   stok_tersedia: number;
   stok_awal_asli?: number; // opsional -- cuma dipakai saat koreksi data lewat form Edit
 }

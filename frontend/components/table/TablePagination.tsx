@@ -1,12 +1,15 @@
 //import node modules libraries
 import React from "react";
-import { Navbar, Pagination } from "react-bootstrap";
+import { Navbar, Pagination, Form } from "react-bootstrap";
 import { ChevronLeft, ChevronRight } from "react-feather";
 import { Table as ReactTable, RowData } from "@tanstack/react-table";
 
 interface TablePaginationProps<TData extends RowData> {
   table: ReactTable<TData>;
   hasIcon?: boolean;
+  // Pilihan jumlah baris per halaman (mis. [10, 20, ..., 100]); kosong = tidak ditampilkan
+  pilihanJumlahBaris?: number[];
+  onUbahJumlahBaris?: (jumlah: number) => void;
 }
 
 // Hitung daftar nomor halaman yang ringkas + posisi ellipsis.
@@ -64,6 +67,8 @@ const getPaginationRange = (
 const TablePagination = <TData extends RowData>({
   table,
   hasIcon,
+  pilihanJumlahBaris,
+  onUbahJumlahBaris,
 }: TablePaginationProps<TData>) => {
   const pageSize = table.options.state.pagination?.pageSize ?? 10;
   const pageIndex = table.options.state.pagination?.pageIndex ?? 0;
@@ -74,9 +79,34 @@ const TablePagination = <TData extends RowData>({
 
   return (
     <div className="border-top d-md-flex justify-content-between align-items-center p-3">
-      <div>
-        Menampilkan {totalRows === 0 ? 0 : pageIndex * pageSize + 1}–
-        {Math.min((pageIndex + 1) * pageSize, totalRows)} dari {totalRows} data
+      <div className="d-flex flex-wrap align-items-center gap-2 gap-md-3">
+        {pilihanJumlahBaris && pilihanJumlahBaris.length > 0 && (
+          <div className="d-flex align-items-center gap-2">
+            <label htmlFor="jumlah-baris" className="text-secondary small mb-0 text-nowrap">Tampilkan</label>
+            <Form.Select
+              id="jumlah-baris"
+              size="sm"
+              style={{ width: 78 }}
+              aria-label="Jumlah data per halaman"
+              value={pageSize}
+              onChange={(e) => {
+                const jumlah = Number(e.target.value);
+                table.setPageSize(jumlah);
+                onUbahJumlahBaris?.(jumlah);
+              }}
+            >
+              {pilihanJumlahBaris.map((n) => (
+                <option key={n} value={n}>{n}</option>
+              ))}
+            </Form.Select>
+            <span className="text-secondary small text-nowrap">data per halaman</span>
+            <span className="text-secondary d-none d-md-inline">|</span>
+          </div>
+        )}
+        <div>
+          Menampilkan {totalRows === 0 ? 0 : pageIndex * pageSize + 1}–
+          {Math.min((pageIndex + 1) * pageSize, totalRows)} dari {totalRows} data
+        </div>
       </div>
       <Navbar className="mt-2 mt-md-0">
         <Pagination className="mb-0 flex-wrap">

@@ -103,6 +103,7 @@ const ConsumableDetailModal = ({ show, onClose, consumable }: ConsumableDetailMo
             <DetailRow label="Tipe" value={consumable.tipe} />
             <DetailRow label="ER / E" value={consumable.er_e} />
             <DetailRow label="Ukuran" value={consumable.ukuran} />
+            <DetailRow label="Lokasi Penyimpanan" value={consumable.lokasi_penyimpanan} />
           </Row>
         </div>
       </Modal.Body>
