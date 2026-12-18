@@ -1,6 +1,6 @@
 "use client";
 // import node module libraries
-import { useEffect, useMemo, useState, useCallback, useRef } from "react";
+import { useEffect, useMemo, useState, useCallback, useRef, createContext, useContext } from "react";
 import { exportToExcel, exportToPDF, ExportColumn } from "components/ruangtools/riwayat/common/exportUtils";
 import {
   Row,
@@ -65,6 +65,7 @@ import {
 
 import api from "lib/api";
 import { saringPencarian } from "lib/pencarian";
+import FilterKolom, { OpsiFilter } from "components/table/FilterKolom";
 import { usePermission } from "hooks/usePermissions";
 
 function sortByKode(items: ConsumableItemType[]): ConsumableItemType[] {
@@ -83,6 +84,36 @@ const EXPORT_COLUMNS: ExportColumn[] = [
   { header: "Satuan", key: "satuan" },
   { header: "Stok Tersedia", key: "stok_tersedia" },
 ];
+
+// Data filter Merk/Tipe dibagikan lewat context, supaya judul kolom tidak dibuat ulang
+// (dan popover filternya tidak tertutup) setiap kali pilihan filter berubah.
+type KolomFilter = "merk" | "tipe";
+interface FilterKolomState {
+  opsi: Record<KolomFilter, OpsiFilter[]>;
+  terpilih: Record<KolomFilter, string[] | null>;
+  ubah: (kolom: KolomFilter, terpilih: string[] | null) => void;
+}
+const FilterKolomContext = createContext<FilterKolomState | null>(null);
+
+const HeaderFilter = ({ kolom, label }: { kolom: KolomFilter; label: string }) => {
+  const f = useContext(FilterKolomContext);
+  if (!f) return <>{label}</>;
+  return <FilterKolom label={label} opsi={f.opsi[kolom]} terpilih={f.terpilih[kolom]} onChange={(t) => f.ubah(kolom, t)} />;
+};
+
+// Nilai kolom untuk filter: kosong ditampilkan sebagai "(Kosong)"
+const nilaiFilter = (v: string | null | undefined) => (v ?? "").trim() || "(Kosong)";
+
+const hitungOpsi = <T,>(items: T[], ambil: (item: T) => string | null | undefined): OpsiFilter[] => {
+  const hitung = new Map<string, number>();
+  items.forEach((item) => {
+    const n = nilaiFilter(ambil(item));
+    hitung.set(n, (hitung.get(n) ?? 0) + 1);
+  });
+  return [...hitung.entries()]
+    .map(([nilai, jumlah]) => ({ nilai, jumlah }))
+    .sort((a, b) => a.nilai.localeCompare(b.nilai, "id"));
+};
 
 const DataConsumableManager = () => {
   const dispatch = useAppDispatch();
@@ -263,7 +294,7 @@ const DataConsumableManager = () => {
     return () => window.removeEventListener('keydown', handleGlobalScan);
   }, [consumables, tools, cart, loadCart, showToast]);
 
-  const filteredConsumables = useMemo(() => {
+  const hasilCari = useMemo(() => {
     const denganSisa = consumables.map((item) => {
       // Hitung sisa stok jika barang sedang ada di keranjang
       const itemDiKeranjang = cart.find((c) => c.consumable_id === item.id && c.item_type === 'consumable');
@@ -281,6 +312,45 @@ const DataConsumableManager = () => {
       Number(item.stok_tersedia) <= 5 ? "perlu restock" : "cukup",
     ]);
   }, [consumables, searchTerm, cart]);
+
+  // ---- Filter kolom Merk & Tipe (muncul setelah pengguna mencari) ----
+  // null = semua nilai ditampilkan. Pilihan diambil dari hasil pencarian saat ini.
+  const [filterKolom, setFilterKolom] = useState<{ merk: string[] | null; tipe: string[] | null }>({ merk: null, tipe: null });
+  const adaPencarian = searchTerm.trim() !== "";
+
+  // Kata kunci berubah = hasil berubah, jadi filter lama dikosongkan
+  useEffect(() => {
+    setFilterKolom({ merk: null, tipe: null });
+  }, [searchTerm]);
+
+  const filteredConsumables = useMemo(() => {
+    const { merk, tipe } = filterKolom;
+    if (!merk && !tipe) return hasilCari;
+    return hasilCari.filter(
+      (item) =>
+        (!merk || merk.includes(nilaiFilter(item.merk))) &&
+        (!tipe || tipe.includes(nilaiFilter(item.tipe)))
+    );
+  }, [hasilCari, filterKolom]);
+
+  // Pilihan tiap kolom mengikuti filter kolom lainnya (seperti filter di Excel)
+  const opsiMerk = useMemo(
+    () => hitungOpsi(hasilCari.filter((i) => !filterKolom.tipe || filterKolom.tipe.includes(nilaiFilter(i.tipe))), (i) => i.merk),
+    [hasilCari, filterKolom.tipe]
+  );
+  const opsiTipe = useMemo(
+    () => hitungOpsi(hasilCari.filter((i) => !filterKolom.merk || filterKolom.merk.includes(nilaiFilter(i.merk))), (i) => i.tipe),
+    [hasilCari, filterKolom.merk]
+  );
+
+  const nilaiFilterKolom = useMemo<FilterKolomState>(
+    () => ({
+      opsi: { merk: opsiMerk, tipe: opsiTipe },
+      terpilih: filterKolom,
+      ubah: (kolom, terpilih) => setFilterKolom((f) => ({ ...f, [kolom]: terpilih })),
+    }),
+    [opsiMerk, opsiTipe, filterKolom]
+  );
 
   const openAddModal = () => {
     setActiveItem(null);
@@ -599,14 +669,27 @@ const columns = useMemo(
                 onStockOut: handleAddToCart,
         // Hanya kolom Kode Barang yang boleh di-sort; kolom lain dikunci
         // agar klik header-nya tidak mengubah urutan data.
-      }).map((col) => ({
+      }).map((col) => {
+        const key = String("accessorKey" in col ? col.accessorKey : "");
+        // Kolom Merk & Tipe: tombol filter muncul setelah pengguna mengetik pencarian
+        if (adaPencarian && (key === "merk" || key === "tipe")) {
+          const kolom = key as KolomFilter;
+          const label = kolom === "merk" ? "Merk" : "Tipe";
+          return {
+            ...col,
+            enableSorting: false,
+            header: () => <HeaderFilter kolom={kolom} label={label} />,
+          } as typeof col;
+        }
+        return {
         ...col,
         enableSorting:
           "accessorKey" in col && col.accessorKey === "kode_barang",
         // Siklus klik: Neutral → Asc → Desc → Asc (tidak kembali neutral)
         enableSortingRemoval: false,
-      })),
-    [openDetailModal, openEditModal, openDeleteModal, handleAddToCart, canManage, canAddToCart]
+      };
+      }),
+    [openDetailModal, openEditModal, openDeleteModal, handleAddToCart, canManage, canAddToCart, adaPencarian]
   );
   
   return (
@@ -701,7 +784,7 @@ const columns = useMemo(
                 </Button>
               )}
             </div>
-          ) : filteredConsumables.length === 0 ? (
+          ) : hasilCari.length === 0 ? (
             <div className="datatools-empty text-center py-6">
               <div className="datatools-empty-icon mb-3"><IconMoodEmpty size={32} /></div>
               <h5 className="mb-1">Tidak ada hasil</h5>
@@ -711,7 +794,19 @@ const columns = useMemo(
               </Button>
             </div>
           ) : (
-            <TanstackTable data={filteredConsumables} columns={columns} pagination isSortable />
+            <>
+              <FilterKolomContext.Provider value={nilaiFilterKolom}>
+                <TanstackTable data={filteredConsumables} columns={columns} pagination isSortable />
+              </FilterKolomContext.Provider>
+              {filteredConsumables.length === 0 && (
+                <p className="text-center text-secondary py-4 mb-0">
+                  Tidak ada data untuk filter Merk/Tipe yang dipilih.{" "}
+                  <Button variant="link" className="p-0 align-baseline" onClick={() => setFilterKolom({ merk: null, tipe: null })}>
+                    Hapus filter
+                  </Button>
+                </p>
+              )}
+            </>
           )}
         </CardBody>
       </Card>
